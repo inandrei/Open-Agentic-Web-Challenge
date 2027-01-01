@@ -17,6 +17,7 @@ body.host{--bg:#f9b4c6;--ink:#0f2f38}
 .scroll{overflow-x:auto;border-radius:20px}
 #board{--who:230px;position:relative;min-width:780px;padding:52px 0 18px;border-radius:20px;overflow:hidden;color:#fff;background:#0d2a35}
 #sky{position:absolute;inset:0 0 0 var(--who);background:linear-gradient(90deg,#ffe6a3 0,#ffb27d calc(var(--dusk) - 14%),#e8697a var(--dusk),#1d5c6e calc(var(--dusk) + 16%),#0d2a35 max(var(--night),calc(var(--dusk) + 30%)))}
+#clock{position:relative;z-index:1}
 #clock span{position:absolute;top:14px;font-size:14px;font-weight:600;color:#0f2f38;background:#ffffffd9;border-radius:6px;padding:0 5px;white-space:nowrap}
 #party{position:absolute;top:44px;bottom:0;background:#ffffff38;border-inline:2px solid #fff}#party span{display:none}
 #dawn{position:absolute;inset-block:0;right:0;background:#ffe6a3;border-left:3px dashed #0d2a35}
@@ -25,7 +26,7 @@ body.host{--bg:#f9b4c6;--ink:#0f2f38}
 .who button{justify-self:start;min-height:28px;border:0;background:none;color:#ffe14d;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .who button:focus-visible{outline-color:#ffe14d}
 .blocks{position:relative;height:56px}
-.block{position:absolute;inset-block:0;background:var(--c);color:var(--t);display:flex;align-items:center;padding-left:12px;font:700 17px Gabarito,sans-serif;white-space:nowrap;overflow:hidden;box-shadow:0 5px 0 #0002;transition:left .5s,width .5s}
+.block{position:absolute;inset-block:0;background:var(--c);color:var(--t);display:flex;align-items:center;padding-left:10px;font:700 16px Gabarito,sans-serif;white-space:nowrap;overflow:hidden;box-shadow:0 5px 0 #0002;transition:left .5s,width .5s}
 .block.side{background:repeating-linear-gradient(115deg,var(--c) 0 7px,var(--s) 7px 14px);padding:0}
 .block.main{border-radius:4px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}
 .venue{--c:#e4573d;--s:#f58a74;--t:#fff}.catering{--c:#ffcb3d;--s:#fff0bd;--t:#2b2208}.dj{--c:#26b3ad;--s:#a5e6e1;--t:#062b2f}.cleaning{--c:#f7f9f4;--s:#c5d8d0;--t:#12352a}
