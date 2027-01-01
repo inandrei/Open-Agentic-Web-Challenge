@@ -35,6 +35,7 @@ node build.mjs local
 | `partners/` | One file per business: its offers and its rules |
 | `partner-kit/` | The page, agent and bridge every partner site is built from |
 | `config.json` | The address of each site. Every site needs its own origin |
+| `steady-model.js` | Waits and tries again when the AI provider is busy |
 | `build.mjs` | Writes the five ready-to-serve folders to `dist/` |
 | `vendor/agentify/` | The challenge's browser runtime and build script, unchanged (Apache 2.0) |
 

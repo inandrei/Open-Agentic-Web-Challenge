@@ -1,7 +1,9 @@
 // Starts the assistant, and remembers which partner sites the visitor agreed to contact.
 import { App } from "./js/app.js";
 import { SITES } from "./js/sites.js";
+import { steady } from "./steady-model.js";
 const status = document.querySelector("#assistant-status"), base = new URL("./", import.meta.url).href;
+window.fetch = steady(window.fetch.bind(window), (text) => { status.textContent = text || "Ready."; });
 try {
   const { boot } = await import("./runtime/index.js");
   const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href });

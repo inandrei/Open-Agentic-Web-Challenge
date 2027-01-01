@@ -33,7 +33,7 @@ async function network(dir, { name, agent, brand, description, hocon, tools, pee
   await writeFile(`${dir}/_headers`, `${cors.map((f) => `/${f}\n  Access-Control-Allow-Origin: *`).join("\n")}\n/runtime/sandbox-worker.js\n  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'\n`);
   process.stdout.write(execFileSync("node", ["vendor/agentify/scripts/build_network.mjs", `${dir}/${name}.hocon`, "--manifest", `${dir}/agent-manifest.json`], { encoding: "utf8" }));
 }
-const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
+const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) await cp("steady-model.js", `${dir}/steady-model.js`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
 
 await rm(out, { recursive: true, force: true });
 const host = preview ? out : `${out}/host`;
@@ -47,7 +47,7 @@ await writeFile(`${host}/js/sites.js`, `// Written by build.mjs: the partner sit
 await writeFile(`${host}/styles.css`, css + await read("host/host.css"));
 await writeFile(`${host}/favicon.svg`, icon("#0f2f38", "#f9b4c6"));
 let page = await read("host/index.html");
-page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above." }) });
+page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about twelve calls to the model, so a free model may run out after a few. Otari or a paid model lasts longer." }) });
 await writeFile(`${host}/index.html`, page);
 if (!preview) {
   const queries = [...(await read("host/clink.hocon")).match(/"sample_queries": \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);

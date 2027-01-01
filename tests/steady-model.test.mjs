@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { steady } from "../steady-model.js";
+const OR = "https://openrouter.ai/api/v1/chat/completions", post = (model = "google/gemma-4-31b-it:free") => ({ method: "POST", body: JSON.stringify({ model }) });
+const reply = (status, text = "", headers = {}) => new Response(text, { status, headers });
+const setup = (...replies) => { const sent = [], waits = []; const f = steady(async (u, i) => { sent.push(JSON.parse(i.body)); return replies.shift(); }, () => {}, async (s) => waits.push(s)); return { f, sent, waits }; };
+test("a busy provider is asked again, with free spares that don't collect prompts", async () => {
+  const { f, sent, waits } = setup(reply(429, "Provider returned error"), reply(200));
+  assert.equal((await f(OR, post())).status, 200);
+  assert.deepEqual(waits, [2]); assert.equal(sent[0].models, undefined);
+  assert.ok(sent[1].models.every((m) => m.endsWith(":free"))); assert.equal(sent[1].provider.data_collection, "deny");
+});
+test("refused spares go back to the visitor's own model", async () => {
+  const { f, sent } = setup(reply(429), reply(404), reply(200));
+  assert.equal((await f(OR, post())).status, 200); assert.equal(sent[2].models, undefined);
+});
+test("a model the visitor chose is never swapped", async () => { const { f, sent } = setup(reply(429), reply(200)); await f(OR, post("qwen/x")); assert.equal(sent[1].models, undefined); });
+test("a used-up day is not retried", async () => { const { f, waits } = setup(reply(429, "openrouter_free_tier_daily")); assert.equal((await f(OR, post())).status, 429); assert.equal(waits.length, 0); });
+test("a wrong key is not retried", async () => { const { f, sent } = setup(reply(401)); await f(OR, post()); assert.equal(sent.length, 1); });
+test("it gives up after four waits", async () => { const { f, sent } = setup(...Array.from({ length: 5 }, () => reply(429))); assert.equal((await f(OR, post("a"))).status, 429); assert.equal(sent.length, 5); });
+test("Retry-After is respected", async () => { const { f, waits } = setup(reply(429, "", { "Retry-After": "9" }), reply(200)); await f(OR, post()); assert.deepEqual(waits, [9]); });
+test("two calls at a time", async () => {
+  let now = 0, most = 0; const f = steady(async () => { most = Math.max(most, ++now); await new Promise((r) => setTimeout(r, 5)); now--; return reply(200); });
+  await Promise.all(Array.from({ length: 6 }, () => f(OR, post()))); assert.equal(most, 2);
+});
+test("a provider's shared pool is retried, whatever its hint says", async () => {
+  const { f, sent } = setup(reply(429, '{"limit_source":"upstream_provider_shared_pool","raw":"You exceeded your current quota. Add credits."}'), reply(200));
+  assert.equal((await f(OR, post())).status, 200); assert.equal(sent.length, 2);
+});

@@ -72,6 +72,10 @@ class Party {
   }
   /** What the agents read: the brief and the plan, without anything personal. */
   state() {
+    const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    return { today, ...this.report() };
+  }
+  report() {
     const r = this.result;
     const links = SITES.map((s) => ({ name: s.name, offers: s.role, page: s.page }));
     if (!r) return { ok: true, brief: this.brief, plan: null, partners: links, note: "No plan yet." };
