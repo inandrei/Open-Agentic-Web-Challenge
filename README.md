@@ -25,6 +25,8 @@ node build.mjs local
 
 `node deploy.mjs` creates five Cloudflare Pages projects, writes their addresses to `config.json`, builds and uploads. The top of the file says what it needs. `--plan` only reports.
 
+`.github/workflows/deploy.yml` does the same from GitHub and then runs the organisers' check on the live sites. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
 ## Files
 
 | Path | What it is |
