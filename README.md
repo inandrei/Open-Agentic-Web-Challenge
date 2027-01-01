@@ -21,6 +21,10 @@ node build.mjs local
 ./serve.sh            # http://127.0.0.1:8100/ and the partners on 8101 to 8104
 ```
 
+## Put it online
+
+`node deploy.mjs` creates five Cloudflare Pages projects, writes their addresses to `config.json`, builds and uploads. The top of the file says what it needs. `--plan` only reports.
+
 ## Files
 
 | Path | What it is |
