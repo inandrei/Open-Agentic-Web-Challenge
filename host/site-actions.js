@@ -1,0 +1,38 @@
+// The page's operations, offered to this site's agents as website_* tools.
+import { App } from "./js/app.js";
+const party = App.party;
+const time = { type: "string", maxLength: 5 };
+export const registerActions = (actions) => {
+  actions.register({
+    name: "get_party_state", effect: "read",
+    description: "Read the party brief on the page, the current plan with its schedule, costs and reasons, and the partners' page links. Call it before answering about the plan.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => party.state(),
+  });
+  actions.register({
+    name: "plan_party", effect: "write",
+    description: "Put the evening together on the page. Call it once all four partner sites have answered. Code reads each partner's real offers again, checks every combination of room, menu, DJ and crew, and draws the plan. Give only what the visitor said; the page keeps the rest. Returns the plan, or ok false with the reason and the nearest change that works. Books nothing.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        date: { type: "string", format: "date", description: "YYYY-MM-DD" },
+        guests: { type: "integer", minimum: 1, maximum: 500 },
+        start: { ...time, description: "Guests arrive, HH:MM" }, end: { ...time, description: "Party ends, HH:MM" },
+        budget: { type: "integer", minimum: 1, maximum: 1000000, description: "Euros for everything" },
+        style: { type: "string", enum: ["soul", "funk", "disco", "house", "pop", "nineties"] },
+        diets: { type: "array", maxItems: 4, items: { type: "string", enum: ["vegetarian", "vegan", "gluten_free", "nut_free"] }, description: "What the food must be safe for. An empty list means none." },
+        preferred: { type: "array", maxItems: 4, items: { type: "string", maxLength: 40 }, description: "Offer ids, such as VENUE-LOFT, that suit the visitor's wishes best, from the partners' answers. They win over cheaper ones when they fit." },
+      },
+    },
+    execute: (args) => party.build(args),
+  });
+  actions.register({
+    name: "mark_unavailable", effect: "write",
+    description: "Something fell through, such as a DJ who is ill. Takes that offer out and plans again. With available true, brings it back.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["offerId"],
+      properties: { offerId: { type: "string", maxLength: 40, description: "The offer id from website_get_party_state." }, available: { type: "boolean" } },
+    },
+    execute: ({ offerId, available }) => party.drop(offerId, !available),
+  });
+};

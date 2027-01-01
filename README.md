@@ -1,1 +1,35 @@
-# Open-Agentic-Web-Challenge
+# Clink
+
+A party planner for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
+
+A room, food, a DJ and a cleaning crew come from four separate businesses, and each has its own conditions. The DJ has to leave by 23:30, the courtyard goes quiet at 22:00, the kitchen needs two hours. Clink is a fifth site. It asks the other four, after the visitor agrees, and finds the combination that works.
+
+- **Agents talk.** Each site publishes its own agent network. Clink's agent loads the partners' networks in the visitor's browser and asks them in plain language.
+- **Code counts.** `host/js/planner.js` checks every combination of offers for times, costs and rules, and says why each other offer lost.
+- **Each site learns only what it needs.** The cleaners get the date. The caterer gets the diets, without names. Nobody gets the budget.
+- **It works without an AI key.** The form asks the same four sites through the same bridge. The chat needs the visitor's own key.
+
+All businesses and prices are invented. Nothing gets booked.
+
+## Run it
+
+Needs Node.js 22 or newer and nothing to install.
+
+```shell
+node --test "tests/*.test.mjs"
+node build.mjs local
+./serve.sh            # http://127.0.0.1:8100/ and the partners on 8101 to 8104
+```
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `host/` | Clink itself: page, planner, actions and agent network |
+| `partners/` | One file per business: its offers and its rules |
+| `partner-kit/` | The page, agent and bridge every partner site is built from |
+| `config.json` | The address of each site. Every site needs its own origin |
+| `build.mjs` | Writes the five ready-to-serve folders to `dist/` |
+| `vendor/agentify/` | The challenge's browser runtime and build script, unchanged (Apache 2.0) |
+
+To add a business of a kind Clink already knows, copy a file in `partners/` and change its offers.

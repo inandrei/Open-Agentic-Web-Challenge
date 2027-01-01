@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@name@</title>
+<meta name="description" content="@tagline@. Sample site made for Clink.">
+<link rel="icon" href="favicon.svg"><link rel="agent-manifest" href="agent-manifest.json">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/page.js"></script><script type="module" src="site.js"></script>
+</head>
+<body style="--bg:@bg@;--ink:@ink@">
+<header><h1>@name@</h1><p>@tagline@</p><small>An invented business with sample prices, made to show how Clink works.</small></header>
+<main>
+<section id="offers"></section>
+<section class="panel"><h2>Check a date</h2>
+<form id="check">
+<label data-field="date">Date<input type="date" name="date" required></label>
+<label data-field="guests">Guests<input type="number" name="guests" min="1" max="500" value="40" required></label>
+<label data-field="start">From<input type="time" name="start" value="18:00" required></label>
+<label data-field="end">Until<input type="time" name="end" value="23:00" required></label>
+<fieldset data-field="diets"><legend>Safe for</legend><label><input type="checkbox" name="diets" value="vegetarian">Vegetarian</label><label><input type="checkbox" name="diets" value="vegan">Vegan</label><label><input type="checkbox" name="diets" value="gluten_free">Gluten-free</label><label><input type="checkbox" name="diets" value="nut_free">Nut-free</label></fieldset>
+<button>Check</button></form>
+<ul id="answer" aria-live="polite"></ul></section>
+@assistant@
+</main>
+</body></html>
