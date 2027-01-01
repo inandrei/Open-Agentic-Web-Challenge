@@ -20,6 +20,8 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:#0f2f38}
 @media(max-width:1000px){#network small{display:none}}@media(max-width:800px){#network b{display:none}#network ul{flex-wrap:wrap;margin-inline:-10px}#network a{min-height:44px;padding-inline:10px}}
 .assistant{margin-block:48px;background:#fff;color:#0f2f38;border-radius:20px;padding:clamp(16px,3vw,32px)}
 .assistant>p{max-width:70ch}
+#examples{margin-block:20px}#examples h3{font-size:20px}#examples p{margin:4px 0}#examples ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+#examples button{width:100%;height:100%;text-align:left;border:0;border-radius:12px;background:#e9f1f1;color:#0f2f38;padding:10px 14px;line-height:1.4}#examples button:hover{background:#d5e5e5}#examples .done{box-shadow:inset 0 0 0 2px #0f4a57}#copied{min-height:24px;font-weight:600}
 /* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
 
 

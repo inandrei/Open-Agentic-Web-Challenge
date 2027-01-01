@@ -34,6 +34,7 @@ node build.mjs local
 | `host/` | Clink itself: page, planner, actions and agent network |
 | `partners/` | One file per business: its offers and its rules |
 | `partner-kit/` | The page, agent and bridge every partner site is built from |
+| `examples.js` | Example messages that copy with one click. The texts are in `partners/*.js` and `host/clink.hocon` |
 | `open-hours.mjs` | Works out which hours can fit, so the form can grey out the rest |
 | `config.json` | The address of each site. Every site needs its own origin |
 | `steady-model.js` | Waits and tries again when the AI provider is busy |

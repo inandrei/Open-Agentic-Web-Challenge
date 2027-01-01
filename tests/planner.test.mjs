@@ -49,3 +49,18 @@ test("each partner gets only what it needs", () => {
   assert.deepEqual(Object.keys(askFor(P.cleaning, base)), ["date"]);
   for (const k of KEYS) assert.ok(!("budget" in askFor(P[k], base)));
 });
+
+test("the example messages have good answers in the sample data", () => {
+  const titles = (k, a) => answer(P[k], a).offers.map((o) => o.title).join();
+  assert.equal(titles("venue", { date: "2027-02-12", guests: 60, start: "18:00", end: "23:00" }), "Brick Loft,Glass Courtyard");
+  assert.match(titles("venue", { date: "2027-02-13", guests: 40, start: "19:00", end: "00:00" }), /Brick Loft/);
+  assert.equal(titles("catering", { date: "2027-02-12", guests: 40, start: "18:00", diets: ["vegan", "nut_free"] }), "Green Feast");
+  assert.equal(titles("catering", { date: "2027-02-14", guests: 30, start: "15:00", diets: ["gluten_free"] }), "Grazing Boards,Green Feast");
+  assert.match(titles("dj", { date: "2027-02-13", start: "19:00", end: "23:00" }), /Old Tom/);
+  assert.match(titles("dj", { date: "2027-02-13", start: "14:00", end: "17:00" }), /DJ Paperclip/);
+  assert.equal(titles("cleaning", { date: "2027-02-12" }).split(",").length, 3);
+  for (const o of [{}, { date: "2027-02-13", guests: 20, start: "14:00", end: "17:00", budget: 2000, diets: ["nut_free"], style: "" }, { date: "2027-02-20", guests: 70, start: "20:00", end: "00:00", budget: 4500, style: "disco", diets: ["vegetarian"] }]) {
+    const first = run(o); assert.ok(first.ok);
+    assert.ok(run(o, [first.pick.dj.id]).ok, "another DJ can step in");
+  }
+});

@@ -9,6 +9,8 @@ export default {
   key: "dj", role: "Music", name: "Night Bus DJs", network: "night_bus_djs", agent: "night_bus_host",
   tagline: "Three DJs, one van, no bagpipes",
   about: "three DJs, with their styles, hourly rates and the hours each is free",
+  prompts: ["Who plays soul on Saturday 13 February from 7 to 11 pm, and what does it cost an hour?",
+    "Who suits a children's party on Saturday 13 February, 2 to 5 pm?"],
   needs: ["date", "start", "end"],
   theme: { bg: "#12606b", ink: "#effcf9", ribbon: "#1f8c99" },
   items: DJS.map((d) => ({ title: d.title, text: d.text, meta: [d.styles.join(", "), `€${d.rate} an hour`, `${d.setup} minutes to set up`] })),

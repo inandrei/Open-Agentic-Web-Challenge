@@ -13,6 +13,8 @@ const partners = Object.fromEntries(await Promise.all(KEYS.map(async (k) => [k, 
 const fill = (text, values) => text.replace(/@(\w+)@/g, (all, k) => values[k] ?? all);
 const html = (s) => s.replaceAll("&", "&amp;");
 const read = (f) => readFile(f, "utf8");
+const hostPrompts = [...(await read("host/clink.hocon")).match(/"sample_queries": \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const examples = (list) => list.map((q) => `<li><button type="button">${html(q)}</button></li>`).join("");
 const section = await read("assistant.html"), css = await read("shared.css");
 const icon = (bg, ink) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${bg}"/><path d="M8 7h16l-7 9v7h4v2H11v-2h4v-7z" fill="${ink}"/></svg>`;
 
@@ -34,7 +36,7 @@ async function network(dir, { name, agent, brand, description, hocon, tools, pee
   await writeFile(`${dir}/_headers`, `${cors.map((f) => `/${f}\n  Access-Control-Allow-Origin: *`).join("\n")}\n/runtime/sandbox-worker.js\n  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'\n`);
   process.stdout.write(execFileSync("node", ["vendor/agentify/scripts/build_network.mjs", `${dir}/${name}.hocon`, "--manifest", `${dir}/agent-manifest.json`], { encoding: "utf8" }));
 }
-const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) await cp("steady-model.js", `${dir}/steady-model.js`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
+const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) for (const f of ["steady-model.js", "examples.js"]) await cp(f, `${dir}/${f}`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
 
 await rm(out, { recursive: true, force: true });
 const host = preview ? out : `${out}/host`;
@@ -50,12 +52,11 @@ await writeFile(`${host}/favicon.svg`, icon("#0f2f38", "#f9b4c6"));
 // The bar on top of every site, with a link to each of the five. Clink opens the others in a new tab, so the plan stays.
 const bar = (here) => `<nav id="network" aria-label="The five sites"><b>One network, five sites</b><ul>${[{ key: "host", role: "Planner", name: "Clink", page: addresses.host }, ...sites].map((s) => `<li>${s.key === here ? `<a aria-current="page" href="./">` : `<a href="${s.page}"${here === "host" ? ` target="_blank" rel="noopener"` : ""}>`}<i class="${s.key}"></i>${html(s.name)} <small>${s.role}</small></a></li>`).join("")}</ul></nav>\n`;
 let page = await read("host/index.html");
-page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "").replace("@network@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { network: bar("host"), assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday in February, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about eleven calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
+page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "").replace("@network@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { network: bar("host"), assistant: fill(section, { examples: examples(hostPrompts), more: " The last two need a plan first.", heading: "Or just say it", lead: "“Forty people, a Friday in February, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about eleven calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
 await writeFile(`${host}/index.html`, page);
 if (!preview) {
-  const queries = [...(await read("host/clink.hocon")).match(/"sample_queries": \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   await network(host, {
-    name: "clink", agent: "party_host", brand: "Clink", primary: "#0f4a57", queries, description: "Plan a party with a room, food, music and cleaning from four independent sites.",
+    name: "clink", agent: "party_host", brand: "Clink", primary: "#0f4a57", queries: hostPrompts, description: "Plan a party with a room, food, music and cleaning from four independent sites.",
     hocon: fill(await read("host/clink.hocon"), Object.fromEntries(KEYS.map((k) => [k, addresses[k] + partners[k].network]))),
     tools: ["get_party_state", "plan_party", "mark_unavailable"], peers: sites.map((s) => s.origin),
   });
@@ -68,11 +69,11 @@ if (!preview) {
     for (const f of ["ask", "time"]) await cp(`partners/${f}.js`, `${dir}/partners/${f}.js`);
     await writeFile(`${dir}/styles.css`, css + await read("partner-kit/partner.css"));
     await writeFile(`${dir}/favicon.svg`, icon(p.theme.bg, p.theme.ink));
-    await writeFile(`${dir}/index.html`, fill(fill(await read("partner-kit/index.html"), { assistant: section, network: bar(k) }), { name: html(p.name), tagline: html(p.tagline), bg: p.theme.bg, ink: p.theme.ink, heading: `Ask ${html(p.name)}`, lead: "Other sites’ agents can ask the same questions you can." }));
+    await writeFile(`${dir}/index.html`, fill(fill(await read("partner-kit/index.html"), { assistant: fill(section, { examples: examples(p.prompts), more: "" }), network: bar(k) }), { name: html(p.name), tagline: html(p.tagline), bg: p.theme.bg, ink: p.theme.ink, heading: `Ask ${html(p.name)}`, lead: "Other sites’ agents can ask the same questions you can." }));
     await network(dir, {
       name: p.network, agent: p.agent, brand: p.name, primary: "#0f4a57", tools: ["find_offers"], peers: [], description: `Ask ${p.name} what it can offer for your party.`,
-      queries: ["What could you do for 40 guests on Friday evening, 12 February?", "What does it cost?"],
-      hocon: fill(await read("partner-kit/network.hocon"), { name: p.name, agent: p.agent, about: p.about }),
+      queries: p.prompts,
+      hocon: fill(await read("partner-kit/network.hocon"), { name: p.name, agent: p.agent, about: p.about, prompts: JSON.stringify(p.prompts) }),
     });
   }
 }

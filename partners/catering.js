@@ -10,6 +10,8 @@ export default {
   key: "catering", role: "Food", name: "Salt & Fennel", network: "salt_and_fennel", agent: "fennel_host",
   tagline: "Party food, cooked by people who ask about allergies first",
   about: "four party menus, with their prices per guest, set-up times and the diets each one is safe for",
+  prompts: ["What can you serve 40 guests on Friday 12 February from 6 pm, with two vegans and a nut allergy?",
+    "Something light for 30 people on Sunday 14 February from 3 pm. One guest can't have gluten."],
   needs: ["date", "guests", "start", "diets"],
   theme: { bg: "#f2b632", ink: "#2b2208", ribbon: "#f2b632" },
   items: MENUS.map((m) => ({ title: m.title, text: m.text, meta: [`€${m.perGuest} a guest`, `From ${m.min} guests`, `Safe for: ${m.covers.map((c) => DIETS[c]).join(", ")}`] })),

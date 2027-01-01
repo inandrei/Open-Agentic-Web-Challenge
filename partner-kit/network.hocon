@@ -1,6 +1,6 @@
 # One partner's network. build.mjs fills in the @names@ from partners/<key>.js.
 {
-    "metadata": { "description": "Ask @name@ what it can offer for your party.", "sample_queries": ["What could you do for 40 guests on Friday evening, 12 February?", "What does it cost?"] },
+    "metadata": { "description": "Ask @name@ what it can offer for your party.", "sample_queries": @prompts@ },
     "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
     "max_steps": 6,
     "tools": [

@@ -9,6 +9,8 @@ export default {
   key: "cleaning", role: "Cleaning", name: "Morning After", network: "morning_after", agent: "morning_after_host",
   tagline: "You dance, we sweep",
   about: "three cleaning crews, with their working hours, speed and prices by floor area",
+  prompts: ["The party ends at midnight on Friday 12 February. Who can clean up the same night?",
+    "Who can come the morning after a party on Saturday 13 February, and what do they charge?"],
   needs: ["date"],
   theme: { bg: "#bfe3d0", ink: "#12352a", ribbon: "#8fd0b0" },
   items: CREWS.map((c) => ({ title: c.title, text: c.text, meta: [`€${c.perM2.toFixed(2)} a m², at least €${c.min}`, `${c.pace} minutes for 100 m²`, `${hm(c.from)} to ${hm(c.until)}`] })),

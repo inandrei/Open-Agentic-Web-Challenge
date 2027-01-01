@@ -10,6 +10,8 @@ export default {
   key: "venue", role: "Room", name: "Brickyard Rooms", network: "brickyard_rooms", agent: "brickyard_host",
   tagline: "Three rooms in an old brickworks",
   about: "three rooms for parties, with their sizes, prices, opening hours, music curfews and kitchens",
+  prompts: ["Which room suits 60 guests on Friday 12 February from 6 to 11 pm, and how late can the music play?",
+    "We need a kitchen for 40 people on Saturday 13 February, 7 pm to midnight. What does the room cost?"],
   needs: ["date", "guests", "start", "end"],
   theme: { bg: "#c8472f", ink: "#fff6ee", ribbon: "#e4573d" },
   items: ROOMS.map((r) => ({ title: r.title, text: r.text, meta: [`Up to ${r.seats} guests`, `${r.areaM2} m²`, `Music until ${hm(r.musicUntil)}`, `€${r.price[0]}, or €${r.price[1]} on Friday and Saturday`] })),

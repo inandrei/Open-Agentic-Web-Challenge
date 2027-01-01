@@ -3,8 +3,9 @@
     "metadata": {
         "description": "Plan a party with a room, food, music and cleaning from four independent sites.",
         "sample_queries": [
-            "Plan an office party for 45 people on Friday 12 February, 6 to 11 pm, 3000 euros. One guest is allergic to nuts.",
-            "A birthday for 20 children on Saturday 13 February, 2 to 5 pm, under 2000 euros.",
+            "Plan an office party for 45 people on Friday 12 February, 6 to 11 pm, 3000 euros. Two vegans, and one guest is allergic to nuts.",
+            "A birthday for 20 children on Saturday 13 February, 2 to 5 pm, under 2000 euros. One child can't have nuts.",
+            "A disco night for 70 on Saturday 20 February, 8 pm to midnight, 4500 euros, with vegetarian food.",
             "The DJ just cancelled. What now?",
             "Write a short invitation for it."
         ]
