@@ -2,6 +2,10 @@
 
 A party planner for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 
+**Try it: https://clink-party.pages.dev/**
+
+Its partners: [Brickyard Rooms](https://brickyard-rooms.pages.dev/), [Salt & Fennel](https://salt-and-fennel.pages.dev/), [Night Bus DJs](https://night-bus-djs.pages.dev/) and [Morning After](https://morning-after-crew.pages.dev/).
+
 A room, food, a DJ and a cleaning crew come from four separate businesses, and each has its own conditions. One DJ has to leave by 23:30, the courtyard goes quiet at 22:00, the kitchen needs two hours. Clink is a fifth site. It asks the other four, after the visitor agrees, and finds the combination that works.
 
 - **Agents talk.** Each site publishes its own agent network. Clink's agent loads the partners' networks in the visitor's browser and asks them in plain language.
@@ -25,7 +29,7 @@ node build.mjs local
 
 `node deploy.mjs` creates five Cloudflare Pages projects, writes their addresses to `config.json`, builds and uploads. The top of the file says what it needs. `--plan` only reports.
 
-`.github/workflows/deploy.yml` does the same from GitHub and then runs the organisers' check on the live sites. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+`.github/workflows/deploy.yml` does the same on every push to `main` and then runs the organisers' check on the live sites. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Files
 
@@ -43,3 +47,7 @@ node build.mjs local
 | `vendor/agentify/` | The challenge's browser runtime and build script, unchanged (Apache 2.0) |
 
 To add a business of a kind Clink already knows, copy a file in `partners/` and change its offers.
+
+## License
+
+[Apache 2.0](LICENSE). The challenge's runtime in `vendor/agentify/` is also Apache 2.0, by its own authors. The Gabarito and Figtree fonts keep their own licenses, which are in `fonts/`.

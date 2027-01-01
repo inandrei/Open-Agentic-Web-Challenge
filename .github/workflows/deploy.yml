@@ -1,10 +1,12 @@
-# Puts the five sites on Cloudflare Pages, then runs the organisers' check on the live addresses.
+# Puts the five sites on Cloudflare Pages on every push to main, then runs the organisers' check on the live addresses.
+# A pull request only runs the tests and the build.
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) and CLOUDFLARE_ACCOUNT_ID.
 # Without them it says so and stops.
 name: Deploy
 on:
   push:
-    branches: [claude/project-thread-qrlisv]
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,9 +14,6 @@ concurrency: deploy
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     outputs:
       urls: ${{ steps.publish.outputs.urls }}
     steps:
@@ -23,7 +22,12 @@ jobs:
         with:
           node-version: 22
       - run: node --test "tests/*.test.mjs"
+      - run: node build.mjs prod
       - id: publish
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::notice::Nothing deployed. Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets."
