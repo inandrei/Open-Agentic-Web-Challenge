@@ -1,0 +1,57 @@
+# Puts the five sites on Cloudflare Pages on every push to main, then runs the organisers' check on the live addresses.
+# A pull request only runs the tests and the build.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Without them it says so and stops.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    outputs:
+      urls: ${{ steps.publish.outputs.urls }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test "tests/*.test.mjs"
+      - run: node build.mjs prod
+      - id: publish
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Nothing deployed. Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets."
+            exit 0
+          fi
+          node deploy.mjs
+          cat config.json
+          echo "urls=$(node -p 'JSON.stringify(Object.values(JSON.parse(fs.readFileSync("config.json")).prod))')" >> "$GITHUB_OUTPUT"
+  check:
+    needs: deploy
+    if: needs.deploy.outputs.urls
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        url: ${{ fromJSON(needs.deploy.outputs.urls) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: e6dff3da8360aa374c775ca04c8e79b584e14475
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node conformance/check_site.mjs "$SITE" --scripted-only
+        env:
+          SITE: ${{ matrix.url }}

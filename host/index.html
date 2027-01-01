@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clink party planner</title>
+<meta name="claude:search" content="A party planner that joins offers from four independent sites: a room, food, a DJ and cleaning. You fill in a brief and it draws the evening on one clock, with the total and why other offers lost. Coloured ribbons over a dusk sky, on a pink page. An event or birthday planner.">
+<meta name="description" content="Four independent sites, one evening. Clink asks a venue, a caterer, a DJ agency and a cleaning crew, then finds the combination that works.">
+<link rel="icon" href="favicon.svg"><!--live--><link rel="agent-manifest" href="agent-manifest.json"><!--/live-->
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script><!--live--><script type="module" src="site.js"></script><!--/live-->
+</head>
+<body class="host">
+@network@<header><h1>Clink</h1><p><strong>Planning the office party used to be someone’s second job. Now it’s a network of websites.</strong> A room, food, music and someone to clean up: four separate businesses, each with its own conditions. Clink asks them all and finds the evening that works.</p></header>
+<main>
+<div class="way"><h2>Fill in the form</h2><b class="tag">No AI needed</b><p>Plain code gets the four sites’ offers, once you agree, and checks every combination.</p></div>
+<form id="brief" novalidate>
+<div class="presets"><button type="button" data-preset="office">Office party</button><button type="button" data-preset="birthday">Kids’ birthday</button><button type="button" data-preset="late">Big night</button></div>
+<p id="demo"></p>
+<label>Date<input type="date" id="f-date" name="date"></label>
+<div class="guests"><label for="f-guests">Guests</label><input type="number" id="f-guests" name="guests" inputmode="numeric"><input type="range" id="f-many" aria-label="Guests, slider" list="sizes"><datalist id="sizes"></datalist><div id="marks" aria-hidden="true"></div></div>
+<label>From<select id="f-start" name="start"></select></label>
+<label>Until<select id="f-end" name="end"></select></label>
+<label>Budget, €<input type="number" id="f-budget" name="budget" min="1" step="50"></label>
+<label>Music<select id="f-style" name="style"><option value="">Anything</option><option value="soul">Soul</option><option value="funk">Funk</option><option value="disco">Disco</option><option value="house">House</option><option value="pop">Pop</option><option value="nineties">Nineties</option></select></label>
+<fieldset><legend>Food must be safe for</legend><label><input type="checkbox" id="d1" name="diets" value="vegetarian">Vegetarian</label><label><input type="checkbox" id="d2" name="diets" value="vegan">Vegan</label><label><input type="checkbox" id="d3" name="diets" value="gluten_free">Gluten-free</label><label><input type="checkbox" id="d4" name="diets" value="nut_free">Nut-free</label></fieldset>
+<div class="start"><button class="go">Plan it</button><button class="self" value="self">Or try to match them yourself</button></div>
+</form>
+<section id="try" hidden aria-labelledby="try-heading"><h2 id="try-heading">Match them yourself</h2><p>Pick one of each. All four have to fit together, and the total has to stay in budget.</p><div id="picks"></div><div class="sum"><p id="try-verdict" role="status"></p><button type="button" id="reveal" class="go">Show Clink’s answer</button></div></section>
+<section id="evening" aria-label="The evening">
+<div class="sum"><p id="verdict" role="status"></p><p class="money"><strong id="total"></strong> <span id="left"></span></p></div>
+<div class="tools"><button type="button" id="fix" hidden></button><span id="dropped"></span></div>
+<div class="scroll" tabindex="0" role="group" aria-label="Schedule">
+<div id="board">
+<div id="sky"><div id="clock"></div><div id="party"><span>Party</span></div><div id="dawn"></div></div><div class="lane venue" id="lane-venue"><div class="who"><b class="name"></b><span class="cost"></span><button type="button" hidden>What if it cancels?</button></div><div class="blocks"></div></div><div class="lane catering" id="lane-catering"><div class="who"><b class="name"></b><span class="cost"></span><button type="button" hidden>What if it cancels?</button></div><div class="blocks"></div></div><div class="lane dj" id="lane-dj"><div class="who"><b class="name"></b><span class="cost"></span><button type="button" hidden>What if it cancels?</button></div><div class="blocks"></div></div><div class="lane cleaning" id="lane-cleaning"><div class="who"><b class="name"></b><span class="cost"></span><button type="button" hidden>What if it cancels?</button></div><div class="blocks"></div></div>
+</div></div>
+<p class="small">Sample businesses and prices. Nothing gets booked.</p>
+</section>
+<section id="why" hidden><h2>Why not the others</h2><div id="losers"></div></section>
+@assistant@
+</main>
+<dialog id="ask"><form method="dialog"><h2>Contact these four sites?</h2><ul id="ask-list"></ul><p>Your budget, music taste and anything you type elsewhere stay on this page.</p><button value="yes">Ask all four</button><button value="no" class="plain">Don’t ask</button></form></dialog>
+</body></html>
