@@ -36,7 +36,7 @@ async function network(dir, { name, agent, brand, description, hocon, tools, pee
   await writeFile(`${dir}/_headers`, `${cors.map((f) => `/${f}\n  Access-Control-Allow-Origin: *`).join("\n")}\n/runtime/sandbox-worker.js\n  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'\n`);
   process.stdout.write(execFileSync("node", ["vendor/agentify/scripts/build_network.mjs", `${dir}/${name}.hocon`, "--manifest", `${dir}/agent-manifest.json`], { encoding: "utf8" }));
 }
-const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) for (const f of ["steady-model.js", "examples.js", "full-screen.js"]) await cp(f, `${dir}/${f}`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
+const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) for (const f of ["steady-model.js", "examples.js", "full-page.js"]) await cp(f, `${dir}/${f}`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
 
 await rm(out, { recursive: true, force: true });
 const host = preview ? out : `${out}/host`;

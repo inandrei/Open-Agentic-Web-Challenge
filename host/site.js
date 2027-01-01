@@ -2,7 +2,7 @@
 import { App } from "./js/app.js";
 import { SITES } from "./js/sites.js";
 import "./examples.js";
-import "./full-screen.js";
+import "./full-page.js";
 import { addNotes, steady } from "./steady-model.js";
 const status = document.querySelector("#assistant-status"), base = new URL("./", import.meta.url).href;
 window.fetch = steady(window.fetch.bind(window), (text) => { status.textContent = text || "Ready."; });
