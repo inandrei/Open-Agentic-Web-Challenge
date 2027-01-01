@@ -1,8 +1,8 @@
 // Keeps the chat going when a model provider says "too many requests" (HTTP 429) or is briefly down.
-// A party takes about eleven model calls, and free models share a small pool, so a refusal is common and short.
-// It sends two calls at a time, waits and tries again, and gives up when waiting can't help.
+// A party takes about twelve model calls, and free models share a small pool, so a refusal is common and short.
+// It sends four calls at a time, and two once the provider has refused one. It waits and tries again, and gives up when waiting can't help.
 
-const LIMIT = 2, WAITS = [2, 5, 10, 15], LONGEST = 25; // seconds
+const MANY = 4, FEW = 2, WAITS = [2, 5, 10, 15], LONGEST = 25; // seconds
 // OpenRouter's free default may fall back to these, also free, and only at providers that don't collect prompts.
 const FREE = "google/gemma-4-31b-it:free", SPARES = ["google/gemma-4-26b-a4b-it:free", "z-ai/glm-5.3:free"];
 
@@ -44,21 +44,21 @@ export const today = () => new Date().toLocaleDateString("en-GB", { weekday: "lo
 
 /** Wrap a fetch. `say` gets a short line while the visitor waits, and "" when it is over. */
 export function steady(fetch, say = () => {}, pause = sleep) {
-  let busy = 0, spent = false; const line = [];
-  const enter = () => (busy < LIMIT ? void busy++ : new Promise((go) => line.push(go)));
-  const leave = () => { const next = line.shift(); if (next) next(); else busy--; };
+  let busy = 0, limit = MANY, spent = false, spares = true; const line = [];
+  const enter = () => (busy < limit ? void busy++ : new Promise((go) => line.push(go)));
+  const leave = () => { busy--; while (busy < limit && line.length) { busy++; line.shift()(); } };
   return async function (input, init = {}) {
     const url = typeof input === "string" ? input : input?.url || String(input);
     if (init.method !== "POST" || typeof init.body !== "string" || !/^https?:.*\/chat\/completions$/.test(url)) return fetch(input, init);
     await enter();
     let waited = false;
     try {
-      let spare = withSpares(url, init.body), body = init.body;
+      let spare = spares && withSpares(url, init.body), body = spare || init.body;
       for (let tried = 0; ; tried++) {
         init.signal?.throwIfAborted();
         let response = await fetch(input, { ...init, body });
-        if (!response.ok && body === spare && ![429, 502, 503, 529].includes(response.status)) {
-          body = init.body; spare = null; // the spares aren't available to this visitor
+        if (!response.ok && body === spare && [400, 404, 422].includes(response.status)) {
+          body = init.body; spare = null; spares = false; // the spares aren't available to this visitor
           response = await fetch(input, { ...init, body });
         }
         if (response.ok) { if (spent) { spent = false; say(""); } return response; }
@@ -66,8 +66,8 @@ export function steady(fetch, say = () => {}, pause = sleep) {
         const s = wait(response, await response.clone().text().catch(() => ""), tried);
         if (s === null) return response;
         waited = true; say(`The AI provider is busy. Trying again in ${Math.ceil(s)} seconds.`);
-        await pause(s, init.signal);
-        if (spare) body = spare;
+        limit = FEW; leave(); // let the others go on meanwhile
+        try { await pause(s, init.signal); } finally { await enter(); }
       }
     } finally { if (waited && !spent) say(""); leave(); }
   };

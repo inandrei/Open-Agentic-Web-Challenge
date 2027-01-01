@@ -12,6 +12,7 @@ body.host{--bg:#f9b4c6;--ink:#0f2f38}
 .go{border:0;border-radius:99px;background:#0f2f38;color:#fff;font:700 19px Gabarito,sans-serif;min-height:52px}
 .go:hover{background:#1a4a57}
 .host header strong{display:block;font:700 24px/1.25 Gabarito,sans-serif;margin-bottom:6px;text-wrap:balance}
+.host main>.way{margin-bottom:14px}.host main>.way h2{font-size:26px}
 .start{grid-column:span 2;display:grid;gap:4px}.self{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px;padding:0}
 #evening,#try{margin-top:24px}
 #picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-block:16px}

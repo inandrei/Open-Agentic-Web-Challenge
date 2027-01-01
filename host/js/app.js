@@ -30,7 +30,24 @@ class Party {
   own = false; // the page opens with an example; it becomes the visitor's own party once they send the form or say theirs
 
   /** The sites the visitor has agreed to contact, by key. */
-  allow(key) { this.allowed.add(key); }
+  allow(key) {
+    this.allowed.add(key); this.waiting?.sites.delete(key);
+    if (this.waiting && !this.waiting.sites.size) { const { brief } = this.waiting; this.waiting = null; this.build(brief).catch(console.error); }
+  }
+  /** The chat's brief. The page plans by itself once the visitor has agreed to all four sites, so a slow model never leaves an empty board. */
+  setBrief(change) {
+    const brief = { ...(this.own ? this.brief : { diets: [] }), preferred: [], ...change }, problem = wrong(brief);
+    if (problem) return { ok: false, reason: problem };
+    this.waiting = { brief, sites: new Set(KEYS) };
+    return { ok: true, brief, next: "Now ask all four partner sites in one step." };
+  }
+  /** The plan in a few words, for when the agents could not finish. */
+  summary() {
+    const r = this.result;
+    if (!r) return "";
+    if (!r.ok) return `The page checked the four sites' offers by itself: ${r.reason} ${r.nearest?.text || ""}`.trim();
+    return `Your plan is still on the board: ${KEYS.map((k) => r.pick[k].title).join(", ")}, ${euro(r.total)} in all. The page put it together from the four sites' offers, without the agents' advice.`;
+  }
 
   /** Ask each partner its own short question, then put the answers together. */
   async build(change = {}, trying = false) {
@@ -117,7 +134,7 @@ class Party {
     $("#total").textContent = ok ? euro(r.total) : "";
     $("#left").textContent = ok ? `${euro(r.left)} under budget` : "";
     say(!r ? "" : ok
-      ? `${r.tried} combinations checked, ${r.fitting} ${r.fitting === 1 ? "fits" : "fit"}. ${this.changed.length ? `Changed: ${this.changed.map((k) => site(k).role.toLowerCase()).join(", ")}.` : this.brief.preferred?.length ? "This one has the most of what you asked for." : "This is the cheapest in your style."}`
+      ? `${r.tried} combinations checked, ${r.fitting} ${r.fitting === 1 ? "fits" : "fit"}. ${this.changed.length ? `Changed: ${this.changed.map((k) => site(k).role.toLowerCase()).join(", ")}.` : this.brief.preferred?.length ? "This one has the most of what you asked for." : this.brief.style ? "This is the cheapest in your style." : "This is the cheapest."}`
       : r.reason);
     const fix = $("#fix"); fix.hidden = !r?.nearest;
     if (r?.nearest) { fix.textContent = `${r.nearest.text} Use that`; fix.onclick = () => this.build(r.nearest.change); }

@@ -36,7 +36,7 @@ async function network(dir, { name, agent, brand, description, hocon, tools, pee
   await writeFile(`${dir}/_headers`, `${cors.map((f) => `/${f}\n  Access-Control-Allow-Origin: *`).join("\n")}\n/runtime/sandbox-worker.js\n  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'\n`);
   process.stdout.write(execFileSync("node", ["vendor/agentify/scripts/build_network.mjs", `${dir}/${name}.hocon`, "--manifest", `${dir}/agent-manifest.json`], { encoding: "utf8" }));
 }
-const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) for (const f of ["steady-model.js", "examples.js"]) await cp(f, `${dir}/${f}`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
+const common = async (dir) => { await mkdir(dir, { recursive: true }); await cp("fonts", `${dir}/fonts`, { recursive: true }); if (!preview) for (const f of ["steady-model.js", "examples.js", "full-screen.js"]) await cp(f, `${dir}/${f}`); if (!preview) await cp("vendor/agentify/runtime", `${dir}/runtime`, { recursive: true }); };
 
 await rm(out, { recursive: true, force: true });
 const host = preview ? out : `${out}/host`;
@@ -52,13 +52,13 @@ await writeFile(`${host}/favicon.svg`, icon("#0f2f38", "#f9b4c6"));
 // The bar on top of every site, with a link to each of the five. Clink opens the others in a new tab, so the plan stays.
 const bar = (here) => `<nav id="network" aria-label="The five sites"><b>One network, five sites</b><ul>${[{ key: "host", role: "Planner", name: "Clink", page: addresses.host }, ...sites].map((s) => `<li>${s.key === here ? `<a aria-current="page" href="./">` : `<a href="${s.page}"${here === "host" ? ` target="_blank" rel="noopener"` : ""}>`}<i class="${s.key}"></i>${html(s.name)} <small>${s.role}</small></a></li>`).join("")}</ul></nav>\n`;
 let page = await read("host/index.html");
-page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "").replace("@network@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { network: bar("host"), assistant: fill(section, { examples: examples(hostPrompts), more: " The last two need a plan first.", heading: "Or just say it", lead: "“Forty people, a Friday in February, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about eleven calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
+page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "").replace("@network@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { network: bar("host"), assistant: fill(section, { examples: examples(hostPrompts), more: " The last two need a plan first.", heading: "Or just say it", tag: "AI agents do the work", lead: "Ask in your own words: “Forty people, a Friday in February, something relaxed, two vegans and a nut allergy.” Clink’s agent asks the four sites’ own agents, and puts the answer on the board above. One party takes about twelve calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
 await writeFile(`${host}/index.html`, page);
 if (!preview) {
   await network(host, {
     name: "clink", agent: "party_host", brand: "Clink", primary: "#0f4a57", queries: hostPrompts, description: "Plan a party with a room, food, music and cleaning from four independent sites.",
     hocon: fill(await read("host/clink.hocon"), Object.fromEntries(KEYS.map((k) => [k, addresses[k] + partners[k].network]))),
-    tools: ["get_party_state", "plan_party", "mark_unavailable"], peers: sites.map((s) => s.origin),
+    tools: ["get_party_state", "set_brief", "plan_party", "mark_unavailable"], peers: sites.map((s) => s.origin),
   });
   for (const k of KEYS) {
     const p = partners[k], dir = `${out}/${k}`;
@@ -69,7 +69,7 @@ if (!preview) {
     for (const f of ["ask", "time"]) await cp(`partners/${f}.js`, `${dir}/partners/${f}.js`);
     await writeFile(`${dir}/styles.css`, css + await read("partner-kit/partner.css"));
     await writeFile(`${dir}/favicon.svg`, icon(p.theme.bg, p.theme.ink));
-    await writeFile(`${dir}/index.html`, fill(fill(await read("partner-kit/index.html"), { assistant: fill(section, { examples: examples(p.prompts), more: "" }), network: bar(k) }), { name: html(p.name), tagline: html(p.tagline), bg: p.theme.bg, ink: p.theme.ink, heading: `Ask ${html(p.name)}`, lead: "Other sites’ agents can ask the same questions you can." }));
+    await writeFile(`${dir}/index.html`, fill(fill(await read("partner-kit/index.html"), { assistant: fill(section, { examples: examples(p.prompts), more: "" }), network: bar(k) }), { name: html(p.name), tagline: html(p.tagline), bg: p.theme.bg, ink: p.theme.ink, heading: `Ask ${html(p.name)}`, tag: "AI agent", lead: "Other sites’ agents can ask the same questions you can." }));
     await network(dir, {
       name: p.network, agent: p.agent, brand: p.name, primary: "#0f4a57", tools: ["find_offers"], peers: [], description: `Ask ${p.name} what it can offer for your party.`,
       queries: p.prompts,

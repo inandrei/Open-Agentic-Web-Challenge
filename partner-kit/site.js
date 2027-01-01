@@ -1,6 +1,7 @@
 // Starts the assistant. The page works without it.
 import { DEMO } from "./partners/ask.js";
 import "./examples.js";
+import "./full-screen.js";
 import { addNotes, steady, today } from "./steady-model.js";
 const status = document.querySelector("#assistant-status"), base = new URL("./", import.meta.url).href;
 window.fetch = steady(window.fetch.bind(window), (text) => { status.textContent = text || "Ready."; });
