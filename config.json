@@ -1,3 +1,10 @@
 {
-  "local": { "host": "http://127.0.0.1:8100/", "venue": "http://127.0.0.1:8101/", "catering": "http://127.0.0.1:8102/", "dj": "http://127.0.0.1:8103/", "cleaning": "http://127.0.0.1:8104/" }
+  "local": { "host": "http://127.0.0.1:8100/", "venue": "http://127.0.0.1:8101/", "catering": "http://127.0.0.1:8102/", "dj": "http://127.0.0.1:8103/", "cleaning": "http://127.0.0.1:8104/" },
+  "prod": {
+    "host": "https://clink-party.pages.dev/",
+    "venue": "https://brickyard-rooms.pages.dev/",
+    "catering": "https://salt-and-fennel.pages.dev/",
+    "dj": "https://night-bus-djs.pages.dev/",
+    "cleaning": "https://morning-after-crew.pages.dev/"
+  }
 }
