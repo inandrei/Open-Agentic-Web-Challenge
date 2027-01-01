@@ -92,8 +92,8 @@ const text = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${S
 function nearest(offers, brief, cheapest) {
   const { start, end } = hours(brief);
   const tries = [];
-  for (let s = 0; s <= 120; s += 30) for (let e = 0; e >= -240; e -= 30) if ((s || e) && end + e - start - s >= 120) tries.push([s, e]);
-  tries.sort((a, b) => a[0] - a[1] - b[0] + b[1]);
+  for (let s = -120; s <= 300; s += 30) for (let e = 300; e >= -240; e -= 30) if ((s || e) && start + s >= 360 && end + e <= 1560 && end + e - start - s >= 120) tries.push([s, e]);
+  tries.sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]));
   const byTime = tries.map(([s, e]) => ({ start: text(start + s), end: text(end + e) })).find((t) => search(offers, { ...brief, ...t }).best);
   if (byTime) return { change: byTime, text: `It works from ${byTime.start} to ${byTime.end}.` };
   if (cheapest) return { change: { budget: cheapest.total }, text: `It works with a budget of €${cheapest.total}.` };

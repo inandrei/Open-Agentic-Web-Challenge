@@ -12,10 +12,8 @@ export default {
   about: "three rooms for parties, with their sizes, prices, opening hours, music curfews and kitchens",
   needs: ["date", "guests", "start", "end"],
   theme: { bg: "#c8472f", ink: "#fff6ee", ribbon: "#e4573d" },
-  closed: "Brickyard Rooms is closed on Mondays.",
   items: ROOMS.map((r) => ({ title: r.title, text: r.text, meta: [`Up to ${r.seats} guests`, `${r.areaM2} m²`, `Music until ${hm(r.musicUntil)}`, `€${r.price[0]}, or €${r.price[1]} on Friday and Saturday`] })),
   offers(ask) {
-    if (weekday(ask.date) === 1) return { offers: [], refused: [{ title: "All rooms", reason: this.closed }] };
     const offers = [], refused = [];
     for (const r of ROOMS) {
       if (ask.guests > r.seats) { refused.push({ title: r.title, reason: `${r.title} holds ${r.seats} guests, not ${ask.guests}.` }); continue; }

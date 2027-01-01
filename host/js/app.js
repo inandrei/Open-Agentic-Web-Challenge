@@ -1,20 +1,22 @@
 // The page: a brief, four partner answers and one evening. The assistant and the buttons call the same methods.
-import { plan, briefProblem, KEYS } from "./planner.js";
+import { plan, fit, cost, hours, briefProblem, KEYS } from "./planner.js";
 import { askPartner } from "./ask-partner.js";
-import { SITES } from "./sites.js";
-import { clock, hm, DIETS } from "../partners/time.js";
+import { SITES, HOURS } from "./sites.js";
+import { DEMO } from "../partners/ask.js";
+import { clock, hm, weekday, DIETS } from "../partners/time.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const euro = (n) => `€${n.toLocaleString("en-GB")}`;
 const site = (key) => SITES.find((s) => s.key === key);
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-/** The given weekday, at least two weeks from today. */
-const soon = (day) => { const d = new Date(); d.setDate(d.getDate() + 14); while (d.getDay() !== day) d.setDate(d.getDate() + 1); return iso(d); };
+/** What is missing from the brief, or what the sample data does not cover. */
+const wrong = (b) => briefProblem(b)
+  || (b.date < DEMO.from || b.date > DEMO.to ? `This is a demo with sample data for ${DEMO.month} only. Pick a date in that month.` : "")
+  || (b.guests < DEMO.least || b.guests > DEMO.most ? `The sample businesses take parties of ${DEMO.least} to ${DEMO.most} guests.` : "");
 const PRESETS = {
-  office: { date: soon(5), guests: 45, start: "18:00", end: "23:00", budget: 3000, style: "soul", diets: ["vegan", "nut_free"] },
-  birthday: { date: soon(6), guests: 20, start: "14:00", end: "17:00", budget: 2000, style: "pop", diets: ["nut_free"] },
-  late: { date: soon(6), guests: 70, start: "20:00", end: "00:30", budget: 4500, style: "disco", diets: ["vegetarian"] },
+  office: { date: "2027-02-12", guests: 45, start: "18:00", end: "23:00", budget: 3000, style: "soul", diets: ["vegan", "nut_free"] },
+  birthday: { date: "2027-02-13", guests: 20, start: "14:00", end: "17:00", budget: 2000, style: "pop", diets: ["nut_free"] },
+  late: { date: "2027-02-20", guests: 70, start: "20:00", end: "00:00", budget: 4500, style: "disco", diets: ["vegetarian"] },
 };
 
 class Party {
@@ -24,20 +26,21 @@ class Party {
   dropped = [];
   allowed = new Set();
   result = null;
+  trying = false; // the visitor is matching the offers by hand, so Clink's answer stays hidden
   own = false; // the page opens with an example; it becomes the visitor's own party once they send the form or say theirs
 
   /** The sites the visitor has agreed to contact, by key. */
   allow(key) { this.allowed.add(key); }
 
   /** Ask each partner its own short question, then put the answers together. */
-  async build(change = {}) {
+  async build(change = {}, trying = false) {
     const next = { ...(this.own ? this.brief : { diets: [], preferred: [] }), ...change };
-    const problem = briefProblem(next);
+    const problem = wrong(next);
     if (problem) return { ok: false, reason: problem };
     const missing = SITES.filter((s) => !this.allowed.has(s.key));
     if (missing.length) return { ok: false, reason: `The visitor has not agreed to contact ${missing.map((s) => s.name).join(", ")} yet. Ask those sites first.` };
     if (next.date !== this.brief.date) this.dropped = [];
-    this.brief = next; this.own = true;
+    this.brief = next; this.own = true; this.trying = false;
     this.fillForm();
     const wanted = SITES.filter((s) => JSON.stringify(s.question(next)) !== this.asked[s.key]);
     const run = this.run = Symbol("run");
@@ -54,11 +57,12 @@ class Party {
       }
       this.answers[s.key] = r.value; this.asked[s.key] = JSON.stringify(s.question(next));
     }
-    return this.solve();
+    return this.solve(false, trying);
   }
-  solve(compare = false) {
+  solve(compare = false, trying = false) {
     const before = compare && this.result?.ok ? this.result.pick : null;
     this.result = plan(this.brief, this.answers, this.dropped);
+    this.trying = trying && this.result.ok;
     this.changed = before && this.result.ok ? KEYS.filter((k) => before[k].id !== this.result.pick[k].id) : [];
     this.draw();
     return this.state();
@@ -74,7 +78,8 @@ class Party {
   /** What the agents read: the brief and the plan, without anything personal. */
   state() {
     const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    return this.own ? { today, ...this.report() } : { today, ok: true, brief: null, plan: null, note: "The visitor has not described a party yet. Ask what they are planning." };
+    const demo = `The sample data covers ${DEMO.from} to ${DEMO.to} only, for ${DEMO.least} to ${DEMO.most} guests.`;
+    return this.own ? { today, demo, ...this.report() } : { today, demo, ok: true, brief: null, plan: null, note: "The visitor has not described a party yet. Ask what they are planning." };
   }
   report() {
     const r = this.result;
@@ -99,12 +104,15 @@ class Party {
   }
   fillForm() {
     const f = $("#brief").elements, b = this.brief;
+    offerHours(b.date, b.guests, b.start, b.end); $("#f-many").value = b.guests;
     for (const k of ["date", "guests", "start", "end", "budget", "style"]) f[k].value = b[k] ?? "";
     for (const c of document.querySelectorAll("[name=diets]")) c.checked = (b.diets || []).includes(c.value);
   }
 
   draw() {
-    const r = this.result, ok = r?.ok;
+    const r = this.trying ? null : this.result, ok = r?.ok;
+    $("#evening").hidden = this.trying; $("#try").hidden = !this.trying;
+    if (this.trying) return this.drawTry();
     $("#evening").classList.toggle("empty", !ok);
     $("#total").textContent = ok ? euro(r.total) : "";
     $("#left").textContent = ok ? `${euro(r.left)} under budget` : "";
@@ -121,6 +129,24 @@ class Party {
     $("#why").hidden = !r || (!ok && !r.others);
     $("#losers").replaceChildren(...(ok ? KEYS.map((k) => el("div", { className: `col ${k}` }, el("h3", { textContent: site(k).role }),
       el("ul", {}, ...r.others.filter((o) => o.lane === k).map((o) => el("li", {}, el("b", { textContent: o.title }), ` ${o.why}`))))) : []));
+  }
+  /** Every offer as a card to choose from, checked by the same rules the planner uses. */
+  drawTry() {
+    const { start, end } = hours(this.brief), out = $("#try-verdict");
+    const picked = {}; let tries = 0;
+    $("#why").hidden = true; out.textContent = "";
+    const check = () => {
+      if (KEYS.some((k) => !picked[k])) return;
+      const r = fit(picked, this.brief), over = r.total - this.brief.budget; tries++;
+      const no = r.problems[0]?.text || (over > 0 ? `It costs ${euro(r.total)}, ${euro(over)} over the budget.` : "");
+      out.textContent = no ? `Try ${tries}: no. ${no}` : `Try ${tries}: it works, for ${euro(r.total)}.`;
+    };
+    $("#picks").replaceChildren(...KEYS.map((k) => el("fieldset", { className: `col ${k}` }, el("legend", { textContent: site(k).role }),
+      ...this.answers[k].offers.map((o) => {
+        const price = o.cost.perM2 ? "" : ` ${euro(cost(o, { guests: this.brief.guests, start, end, areaM2: 0 }))} for this party.`;
+        return el("label", {}, el("input", { type: "radio", name: `try-${k}`, onchange: () => { picked[k] = o; check(); } }), el("span", {}, el("b", { textContent: o.title }), ` ${o.facts}${price}`));
+      }),
+      ...(this.answers[k].refused || []).map((o) => el("p", { textContent: o.reason })))));
   }
   /** Lay the blocks on the night's clock. Cleaning the next morning gets its own short panel. */
   drawLanes(r) {
@@ -154,26 +180,59 @@ class Party {
     }
   }
 }
+/** List the half hours, with those that cannot work that day greyed out. Moves a choice that became impossible. */
+const hoursFor = (date, guests) => HOURS[DEMO.sizes.find((n) => guests <= n) || DEMO.most][weekday(date)];
+function offerHours(date, guests, start, end) {
+  const f = $("#brief").elements, open = hoursFor(date, guests) || {}, late = (t) => (t < "10:00" ? `1${t}` : `0${t}`);
+  const all = [...new Set([start, end, ...Object.values(HOURS).flatMap(Object.values).flatMap((h) => [...Object.keys(h), ...Object.values(h).flat()])])].sort((a, b) => late(a).localeCompare(late(b)));
+  const fill = (select, times, works, value) => {
+    select.replaceChildren(...times.map((t) => el("option", { value: t, textContent: t, disabled: !works.includes(t) })));
+    select.value = value;
+  };
+  const starts = Object.keys(open);
+  fill(f.start, all.filter((t) => t === start || (t >= "10:00" && t <= "22:00")), starts, start);
+  fill(f.end, all.filter((t) => late(t) > late(start)), open[start] || [], end);
+}
+/** After a change of date or start, keep the choice if it still works, or take the closest that does. */
+function keepPossible() {
+  const f = $("#brief").elements, guests = Number(f.guests.value), open = hoursFor(f.date.value, guests);
+  if (!open) return;
+  const at = (t) => { const [h, m] = t.split(":"); return (h < 10 ? +h + 24 : +h) * 60 + +m; };
+  const near = (list, t) => (list.includes(t) ? t : [...list].sort((a, b) => Math.abs(at(a) - at(t)) - Math.abs(at(b) - at(t)))[0]);
+  const start = near(Object.keys(open), f.start.value);
+  offerHours(f.date.value, guests, start, near(open[start], f.end.value));
+}
 const say = (t) => { $("#verdict").textContent = t; };
 
 export class App { static party = new Party(); }
 const party = App.party;
+Object.assign($("#f-date"), { min: DEMO.from, max: DEMO.to }); for (const id of ["#f-guests", "#f-many"]) Object.assign($(id), { min: DEMO.least, max: DEMO.most });
+$("#sizes").replaceChildren(...DEMO.sizes.map((n) => el("option", { value: n })));
+$("#marks").replaceChildren(...[DEMO.least, ...DEMO.sizes].map((n) => { const m = el("span", { textContent: n }); m.style.setProperty("--at", (n - DEMO.least) / (DEMO.most - DEMO.least)); return m; }));
+$("#f-many").addEventListener("input", (e) => { $("#f-guests").value = e.target.value; keepPossible(); });
+$("#f-guests").addEventListener("change", (e) => {
+  e.target.value = Math.min(DEMO.most, Math.max(DEMO.least, Math.round(Number(e.target.value)) || DEMO.least));
+  $("#f-many").value = e.target.value; keepPossible();
+});
+$("#demo").textContent = `Demo data: ${DEMO.month} only, for ${DEMO.least} to ${DEMO.most} guests. Hours in grey don’t work for a party of that size on that day.`;
+for (const id of ["#f-date", "#f-start"]) $(id).addEventListener("change", keepPossible);
 party.fillForm(); party.draw();
+$("#reveal").onclick = () => { party.trying = false; party.draw(); $("#evening").scrollIntoView({ block: "nearest" }); };
 
 const DIET = (d) => d.map((k) => DIETS[k]).join(", ");
 const WORDS = { date: (v) => new Date(`${v}T12:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), guests: (v) => `${v} guests`, start: (v) => `from ${v}`, end: (v) => `until ${v}`, diets: (v) => (v.length ? `diets: ${DIET(v)}` : "no diets") };
 $("#brief").addEventListener("submit", (e) => {
   e.preventDefault();
   const brief = { ...party.brief, ...party.readForm(), preferred: [] };
-  const problem = briefProblem(brief);
-  if (problem) return say(problem);
-  if (SITES.every((s) => party.allowed.has(s.key))) return void party.build(brief);
+  const problem = wrong(brief), self = e.submitter?.value === "self";
+  if (problem) { party.trying = false; party.draw(); return say(problem); }
+  if (SITES.every((s) => party.allowed.has(s.key))) return void party.build(brief, self);
   $("#ask-list").replaceChildren(...SITES.map((s) => el("li", {}, el("b", { textContent: s.name }), el("span", { textContent: s.host }),
     el("p", { textContent: `Learns: ${Object.entries(s.question(brief)).map(([k, v]) => WORDS[k](v)).join(", ")}.` }))));
   const d = $("#ask"); d.returnValue = ""; d.showModal();
   d.onclose = () => {
     if (d.returnValue !== "yes") return say("No site was contacted.");
-    SITES.forEach((s) => party.allow(s.key)); party.build(brief);
+    SITES.forEach((s) => party.allow(s.key)); party.build(brief, self);
   };
 });
 for (const b of document.querySelectorAll("[data-preset]")) b.addEventListener("click", () => {

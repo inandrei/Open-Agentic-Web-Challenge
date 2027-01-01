@@ -4,6 +4,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { KEYS } from "./host/js/planner.js";
+import { openHours } from "./open-hours.mjs";
 
 const env = process.argv[2] || "local", preview = env === "preview", out = `dist/${env}`;
 const addresses = JSON.parse(await readFile("config.json", "utf8"))[preview ? "local" : env];
@@ -43,11 +44,13 @@ await mkdir(`${host}/partners`, { recursive: true });
 for (const f of preview ? [...KEYS, "ask", "time"] : ["ask", "time"]) await cp(`partners/${f}.js`, `${host}/partners/${f}.js`);
 if (preview) await cp("host/js/ask-partner.preview.js", `${host}/js/ask-partner.js`);
 const sites = KEYS.map((k) => { const p = partners[k], u = new URL(addresses[k]); return { key: k, role: p.role, name: p.name, base: u.href, page: u.href, origin: u.origin, host: preview ? "runs inside this page in the preview" : u.host, needs: p.needs }; });
-await writeFile(`${host}/js/sites.js`, `// Written by build.mjs: the partner sites and what each one is told.\nimport { askFor } from "../partners/ask.js";\nexport const SITES = ${JSON.stringify(sites, null, 2)}.map((s) => ({ ...s, question: (brief) => askFor(s, brief) }));\n`);
+await writeFile(`${host}/js/sites.js`, `// Written by build.mjs: the partner sites and what each one is told.\nimport { askFor } from "../partners/ask.js";\nexport const SITES = ${JSON.stringify(sites, null, 2)}.map((s) => ({ ...s, question: (brief) => askFor(s, brief) }));\n// Hours that can work on each weekday: { weekday: { start: [ends] } }.\nexport const HOURS = ${JSON.stringify(openHours(partners))};\n`);
 await writeFile(`${host}/styles.css`, css + await read("host/host.css"));
 await writeFile(`${host}/favicon.svg`, icon("#0f2f38", "#f9b4c6"));
+// The bar on top of every site, with a link to each of the five. Clink opens the others in a new tab, so the plan stays.
+const bar = (here) => `<nav id="network" aria-label="The five sites"><b>One network, five sites</b><ul>${[{ key: "host", role: "Planner", name: "Clink", page: addresses.host }, ...sites].map((s) => `<li>${s.key === here ? `<a aria-current="page" href="./">` : `<a href="${s.page}"${here === "host" ? ` target="_blank" rel="noopener"` : ""}>`}<i class="${s.key}"></i>${html(s.name)} <small>${s.role}</small></a></li>`).join("")}</ul></nav>\n`;
 let page = await read("host/index.html");
-page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about eleven calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
+page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "").replace("@network@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { network: bar("host"), assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday in February, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about eleven calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
 await writeFile(`${host}/index.html`, page);
 if (!preview) {
   const queries = [...(await read("host/clink.hocon")).match(/"sample_queries": \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
@@ -65,10 +68,10 @@ if (!preview) {
     for (const f of ["ask", "time"]) await cp(`partners/${f}.js`, `${dir}/partners/${f}.js`);
     await writeFile(`${dir}/styles.css`, css + await read("partner-kit/partner.css"));
     await writeFile(`${dir}/favicon.svg`, icon(p.theme.bg, p.theme.ink));
-    await writeFile(`${dir}/index.html`, fill(fill(await read("partner-kit/index.html"), { assistant: section }), { name: html(p.name), tagline: html(p.tagline), bg: p.theme.bg, ink: p.theme.ink, heading: `Ask ${html(p.name)}`, lead: "Other sites’ agents can ask the same questions you can." }));
+    await writeFile(`${dir}/index.html`, fill(fill(await read("partner-kit/index.html"), { assistant: section, network: bar(k) }), { name: html(p.name), tagline: html(p.tagline), bg: p.theme.bg, ink: p.theme.ink, heading: `Ask ${html(p.name)}`, lead: "Other sites’ agents can ask the same questions you can." }));
     await network(dir, {
       name: p.network, agent: p.agent, brand: p.name, primary: "#0f4a57", tools: ["find_offers"], peers: [], description: `Ask ${p.name} what it can offer for your party.`,
-      queries: ["What could you do for 40 guests on a Friday evening in three weeks?", "What does it cost?"],
+      queries: ["What could you do for 40 guests on Friday evening, 12 February?", "What does it cost?"],
       hocon: fill(await read("partner-kit/network.hocon"), { name: p.name, agent: p.agent, about: p.about }),
     });
   }

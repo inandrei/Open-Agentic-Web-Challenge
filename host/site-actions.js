@@ -1,5 +1,6 @@
 // The page's operations, offered to this site's agents as website_* tools.
 import { App } from "./js/app.js";
+import { DEMO } from "./partners/ask.js";
 const party = App.party;
 const time = { type: "string", maxLength: 5 };
 export const registerActions = (actions) => {
@@ -15,8 +16,8 @@ export const registerActions = (actions) => {
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
-        date: { type: "string", format: "date", description: "YYYY-MM-DD" },
-        guests: { type: "integer", minimum: 1, maximum: 500 },
+        date: { type: "string", format: "date", description: "YYYY-MM-DD, in February 2027" },
+        guests: { type: "integer", minimum: DEMO.least, maximum: DEMO.most },
         start: { ...time, description: "Guests arrive, HH:MM" }, end: { ...time, description: "Party ends, HH:MM" },
         budget: { type: "integer", minimum: 1, maximum: 1000000, description: "Euros for everything" },
         style: { type: "string", enum: ["soul", "funk", "disco", "house", "pop", "nineties"] },
