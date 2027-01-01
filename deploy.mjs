@@ -29,16 +29,23 @@ if (!account) {
   if (accounts?.length !== 1) throw new Error(`The token sees ${accounts?.length ?? 0} accounts. Set CLOUDFLARE_ACCOUNT_ID.`);
   account = accounts[0].id;
 }
+const config = JSON.parse(await readFile("config.json", "utf8"));
+// Look at all five before changing anything: a project that is live and not in config.json is somebody else's.
+const existing = {};
+for (const [key, name] of Object.entries(PROJECTS)) {
+  const project = existing[key] = await api(`/accounts/${account}/pages/projects/${name}`);
+  const live = project?.canonical_deployment || project?.latest_deployment;
+  if (live && config.prod?.[key] !== `https://${project.subdomain}/`) throw new Error(`The account already has a live project "${name}" that config.json doesn't list. Nothing was changed.`);
+}
 const addresses = {};
 for (const [key, name] of Object.entries(PROJECTS)) {
-  let project = await api(`/accounts/${account}/pages/projects/${name}`);
+  let project = existing[key];
   console.log(`${name}: ${project ? "exists" : planOnly ? "would be created" : "creating"}`);
   if (planOnly) continue;
   project ||= await api(`/accounts/${account}/pages/projects`, { name, production_branch: "main" });
   addresses[key] = `https://${project.subdomain}/`; // Cloudflare adds a suffix when the name is taken
 }
 if (!planOnly) {
-  const config = JSON.parse(await readFile("config.json", "utf8"));
   await writeFile("config.json", `${JSON.stringify({ ...config, prod: addresses }, null, 2)}\n`);
   execFileSync("node", ["build.mjs", "prod"], { stdio: "inherit" });
   for (const [key, name] of Object.entries(PROJECTS)) {
