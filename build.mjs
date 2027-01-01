@@ -47,7 +47,7 @@ await writeFile(`${host}/js/sites.js`, `// Written by build.mjs: the partner sit
 await writeFile(`${host}/styles.css`, css + await read("host/host.css"));
 await writeFile(`${host}/favicon.svg`, icon("#0f2f38", "#f9b4c6"));
 let page = await read("host/index.html");
-page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about twelve calls to the model, so a free model may run out after a few. Otari or a paid model lasts longer." }) });
+page = preview ? page.replace(/<!--live-->.*?<!--\/live-->/g, "").replace("@assistant@", "") : fill(page.replace(/<!--\/?live-->/g, ""), { assistant: fill(section, { heading: "Or just say it", lead: "“Forty people, a Friday, something relaxed, two vegans and a nut allergy.” The assistant asks the four sites’ own agents and puts the answer on the board above. One party takes about eleven calls to the model, so connect an account with a little credit. Free turns and free models run out quickly." }) });
 await writeFile(`${host}/index.html`, page);
 if (!preview) {
   const queries = [...(await read("host/clink.hocon")).match(/"sample_queries": \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);

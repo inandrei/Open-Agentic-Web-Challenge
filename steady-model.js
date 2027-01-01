@@ -1,10 +1,12 @@
 // Keeps the chat going when a model provider says "too many requests" (HTTP 429) or is briefly down.
-// A party takes about twelve model calls, and free models share a small pool, so a refusal is common and short.
+// A party takes about eleven model calls, and free models share a small pool, so a refusal is common and short.
 // It sends two calls at a time, waits and tries again, and gives up when waiting can't help.
 
 const LIMIT = 2, WAITS = [2, 5, 10, 15], LONGEST = 25; // seconds
 // OpenRouter's free default may fall back to these, also free, and only at providers that don't collect prompts.
 const FREE = "google/gemma-4-31b-it:free", SPARES = ["google/gemma-4-26b-a4b-it:free", "z-ai/glm-5.3:free"];
+
+const SPENT = "Your AI provider has no credit left. Add some on its site, or pick another provider in the AI model settings. The rest of this page works without one.";
 
 const sleep = (s, signal) => new Promise((done, stop) => {
   if (signal?.aborted) return stop(signal.reason);
@@ -31,9 +33,18 @@ export function withSpares(url, body) {
   return JSON.stringify({ ...q, models: [FREE, ...SPARES], provider: { ...q.provider, data_collection: "deny" } });
 }
 
+/** Add a line of notes to the front agent's instructions, fresh for every message. */
+export function addNotes(engine, notes) {
+  const network = engine.top?.network;
+  if (!network) return;
+  const read = network.getAgentSpec.bind(network), front = network.findFrontMan();
+  network.getAgentSpec = (name) => { const spec = read(name); return spec && name === front ? { ...spec, instructions: `${spec.instructions}\n\n${notes()}` } : spec; };
+}
+export const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
 /** Wrap a fetch. `say` gets a short line while the visitor waits, and "" when it is over. */
 export function steady(fetch, say = () => {}, pause = sleep) {
-  let busy = 0; const line = [];
+  let busy = 0, spent = false; const line = [];
   const enter = () => (busy < LIMIT ? void busy++ : new Promise((go) => line.push(go)));
   const leave = () => { const next = line.shift(); if (next) next(); else busy--; };
   return async function (input, init = {}) {
@@ -50,13 +61,14 @@ export function steady(fetch, say = () => {}, pause = sleep) {
           body = init.body; spare = null; // the spares aren't available to this visitor
           response = await fetch(input, { ...init, body });
         }
-        if (response.ok) return response;
+        if (response.ok) { if (spent) { spent = false; say(""); } return response; }
+        if (response.status === 402) { spent = true; say(SPENT); return response; }
         const s = wait(response, await response.clone().text().catch(() => ""), tried);
         if (s === null) return response;
         waited = true; say(`The AI provider is busy. Trying again in ${Math.ceil(s)} seconds.`);
         await pause(s, init.signal);
         if (spare) body = spare;
       }
-    } finally { if (waited) say(""); leave(); }
+    } finally { if (waited && !spent) say(""); leave(); }
   };
 }

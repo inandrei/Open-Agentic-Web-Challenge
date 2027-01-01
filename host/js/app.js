@@ -24,19 +24,20 @@ class Party {
   dropped = [];
   allowed = new Set();
   result = null;
+  own = false; // the page opens with an example; it becomes the visitor's own party once they send the form or say theirs
 
   /** The sites the visitor has agreed to contact, by key. */
   allow(key) { this.allowed.add(key); }
 
   /** Ask each partner its own short question, then put the answers together. */
   async build(change = {}) {
-    const next = { ...this.brief, ...change };
+    const next = { ...(this.own ? this.brief : { diets: [], preferred: [] }), ...change };
     const problem = briefProblem(next);
     if (problem) return { ok: false, reason: problem };
     const missing = SITES.filter((s) => !this.allowed.has(s.key));
     if (missing.length) return { ok: false, reason: `The visitor has not agreed to contact ${missing.map((s) => s.name).join(", ")} yet. Ask those sites first.` };
     if (next.date !== this.brief.date) this.dropped = [];
-    this.brief = next;
+    this.brief = next; this.own = true;
     this.fillForm();
     const wanted = SITES.filter((s) => JSON.stringify(s.question(next)) !== this.asked[s.key]);
     const run = this.run = Symbol("run");
@@ -73,7 +74,7 @@ class Party {
   /** What the agents read: the brief and the plan, without anything personal. */
   state() {
     const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    return { today, ...this.report() };
+    return this.own ? { today, ...this.report() } : { today, ok: true, brief: null, plan: null, note: "The visitor has not described a party yet. Ask what they are planning." };
   }
   report() {
     const r = this.result;

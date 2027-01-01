@@ -11,7 +11,7 @@ export const registerActions = (actions) => {
   });
   actions.register({
     name: "plan_party", effect: "write",
-    description: "Put the evening together on the page. Call it once all four partner sites have answered. Code reads each partner's real offers again, checks every combination of room, menu, DJ and crew, and draws the plan. Give only what the visitor said; the page keeps the rest. Returns the plan, or ok false with the reason and the nearest change that works. Books nothing.",
+    description: "Put the evening together on the page. Call it once all four partner sites have answered. Code reads each partner's real offers again, checks every combination of room, menu, DJ and crew, and draws the plan. The first time, it needs date, guests, start, end and budget as the visitor gave them. Later, give only what changed. Returns the plan, or ok false with the reason and the nearest change that works. Books nothing.",
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {

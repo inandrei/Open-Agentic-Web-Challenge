@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { steady } from "../steady-model.js";
+import { addNotes, steady } from "../steady-model.js";
 const OR = "https://openrouter.ai/api/v1/chat/completions", post = (model = "google/gemma-4-31b-it:free") => ({ method: "POST", body: JSON.stringify({ model }) });
 const reply = (status, text = "", headers = {}) => new Response(text, { status, headers });
 const setup = (...replies) => { const sent = [], waits = []; const f = steady(async (u, i) => { sent.push(JSON.parse(i.body)); return replies.shift(); }, () => {}, async (s) => waits.push(s)); return { f, sent, waits }; };
@@ -26,4 +26,15 @@ test("two calls at a time", async () => {
 test("a provider's shared pool is retried, whatever its hint says", async () => {
   const { f, sent } = setup(reply(429, '{"limit_source":"upstream_provider_shared_pool","raw":"You exceeded your current quota. Add credits."}'), reply(200));
   assert.equal((await f(OR, post())).status, 200); assert.equal(sent.length, 2);
+});
+test("no credit left is not retried, and the visitor is told what to do", async () => {
+  const said = []; let n = 0; const f = steady(async () => (n++, reply(402, "Your free first turn is used.")), (t) => said.push(t), async () => {});
+  assert.equal((await f(OR, post())).status, 402); assert.equal(n, 1); assert.match(said.at(-1), /no credit left/);
+  const lines = [], h = steady(async (u, i) => [reply(402), reply(200)][lines.calls++], (t) => lines.push(t)); lines.calls = 0;
+  await h(OR, post()); await h(OR, post()); assert.equal(lines.at(-1), "");
+});
+test("notes reach the front agent only, fresh each time", () => {
+  let n = 0; const network = { findFrontMan: () => "a", getAgentSpec: (name) => ({ instructions: name }) };
+  addNotes({ top: { network } }, () => `note ${++n}`);
+  assert.equal(network.getAgentSpec("a").instructions, "a\n\nnote 1"); assert.equal(network.getAgentSpec("a").instructions, "a\n\nnote 2"); assert.equal(network.getAgentSpec("b").instructions, "b");
 });

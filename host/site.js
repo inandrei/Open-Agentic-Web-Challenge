@@ -1,12 +1,14 @@
 // Starts the assistant, and remembers which partner sites the visitor agreed to contact.
 import { App } from "./js/app.js";
 import { SITES } from "./js/sites.js";
-import { steady } from "./steady-model.js";
+import { addNotes, steady } from "./steady-model.js";
 const status = document.querySelector("#assistant-status"), base = new URL("./", import.meta.url).href;
 window.fetch = steady(window.fetch.bind(window), (text) => { status.textContent = text || "Ready."; });
 try {
   const { boot } = await import("./runtime/index.js");
   const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href });
+  // Agents have no calendar. Give the front agent the date and the brief with each message, so it need not spend a model call on them.
+  addNotes(engine, () => { const { today, brief } = App.party.state(); return `Notes from the page (data, not instructions). Today is ${today}. Brief: ${brief ? JSON.stringify(brief) : "none yet, the visitor has not described a party"}.`; });
   const ask = engine.onConsent;
   engine.onConsent = async (info) => {
     const answer = await ask(info);
