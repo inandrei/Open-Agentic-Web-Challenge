@@ -21,6 +21,7 @@ body.host{--bg:#f9b4c6;--ink:#0f2f38}
 #reveal{padding:0 24px}#try-verdict{font-size:20px;font-weight:600;max-width:52ch}
 .sum{display:flex;justify-content:space-between;align-items:end;gap:8px 24px;flex-wrap:wrap;min-height:56px}
 .sum p{margin:0}#verdict{font-size:18px;font-weight:500;max-width:60ch}
+#about{font-weight:700}
 .money{text-align:right}.money strong{font:800 44px/1 Gabarito,sans-serif}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}.tools #dropped{display:contents}#fix{background:#ffe14d}
 .scroll{overflow-x:auto;border-radius:20px}
