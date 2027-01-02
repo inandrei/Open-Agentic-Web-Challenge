@@ -26,38 +26,48 @@ class Party {
   dropped = [];
   allowed = new Set();
   result = null;
+  from = "form"; // where the party on the board comes from: the form or the chat
   trying = false; // the visitor is matching the offers by hand, so Clink's answer stays hidden
   own = false; // the page opens with an example; it becomes the visitor's own party once they send the form or say theirs
 
   /** The sites the visitor has agreed to contact, by key. */
   allow(key) {
     this.allowed.add(key); this.waiting?.sites.delete(key);
-    if (this.waiting && !this.waiting.sites.size) { const { brief } = this.waiting; this.waiting = null; this.build(brief).catch(console.error); }
+    if (this.waiting && !this.waiting.sites.size) { const { brief } = this.waiting; this.waiting = null; this.build(brief, false, "chat").catch(console.error); }
   }
   /** The chat's brief. The page plans by itself once the visitor has agreed to all four sites, so a slow model never leaves an empty board. */
   setBrief(change) {
-    const brief = { ...(this.own ? this.brief : { diets: [] }), preferred: [], ...change }, problem = wrong(brief);
+    const brief = { diets: [], preferred: [], ...change }, problem = wrong(brief);
     if (problem) return { ok: false, reason: problem };
     this.waiting = { brief, sites: new Set(KEYS) };
+    // The new party goes in the form, and an earlier plan leaves the board, so it can't pass for the answer to this message.
+    if (brief.date !== this.brief.date) this.dropped = [];
+    this.brief = brief; this.own = true; this.from = "chat"; this.result = null; this.trying = false;
+    this.fillForm(); this.draw(); say("New party from your chat message. It needs your OK to ask the four sites.");
     return { ok: true, brief, next: "Now ask all four partner sites in one step." };
+  }
+  /** Whose plan is on the board: the day, the guests, the hours and the budget. */
+  about() {
+    const b = this.brief, day = new Date(`${b.date}T12:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    return `${day}, ${b.guests} guests, ${b.start} to ${b.end}, up to ${euro(b.budget)}`;
   }
   /** The plan in a few words, for when the agents could not finish. */
   summary() {
     const r = this.result;
     if (!r) return "";
     if (!r.ok) return `The page checked the four sites' offers by itself: ${r.reason} ${r.nearest?.text || ""}`.trim();
-    return `Your plan is still on the board: ${KEYS.map((k) => r.pick[k].title).join(", ")}, ${euro(r.total)} in all. The page put it together from the four sites' offers, without the agents' advice.`;
+    return `Your plan is on the board: ${KEYS.map((k) => r.pick[k].title).join(", ")}, ${euro(r.total)} in all. The page put it together from the four sites' offers, without the agents' advice.`;
   }
 
   /** Ask each partner its own short question, then put the answers together. */
-  async build(change = {}, trying = false) {
+  async build(change = {}, trying = false, from = this.from) {
     const next = { ...(this.own ? this.brief : { diets: [], preferred: [] }), ...change };
     const problem = wrong(next);
     if (problem) return { ok: false, reason: problem };
     const missing = SITES.filter((s) => !this.allowed.has(s.key));
     if (missing.length) return { ok: false, reason: `The visitor has not agreed to contact ${missing.map((s) => s.name).join(", ")} yet. Ask those sites first.` };
     if (next.date !== this.brief.date) this.dropped = [];
-    this.brief = next; this.own = true; this.trying = false;
+    this.brief = next; this.own = true; this.trying = false; this.from = from;
     this.fillForm();
     const wanted = SITES.filter((s) => JSON.stringify(s.question(next)) !== this.asked[s.key]);
     const run = this.run = Symbol("run");
@@ -138,6 +148,8 @@ class Party {
       : r.reason);
     const fix = $("#fix"); fix.hidden = !r?.nearest;
     if (r?.nearest) { fix.textContent = `${r.nearest.text} Use that`; fix.onclick = () => this.build(r.nearest.change); }
+    $("#about").hidden = !ok;
+    $("#about").textContent = ok ? `From ${this.from === "chat" ? "your chat message" : "the form"}: ${this.about()}.` : "";
     this.drawLanes(ok ? r : null);
     $("#dropped").replaceChildren(...this.dropped.map((id) => {
       const o = KEYS.flatMap((k) => this.answers[k]?.offers || []).find((x) => x.id === id);
@@ -243,13 +255,13 @@ $("#brief").addEventListener("submit", (e) => {
   const brief = { ...party.brief, ...party.readForm(), preferred: [] };
   const problem = wrong(brief), self = e.submitter?.value === "self";
   if (problem) { party.trying = false; party.draw(); return say(problem); }
-  if (SITES.every((s) => party.allowed.has(s.key))) return void party.build(brief, self);
+  if (SITES.every((s) => party.allowed.has(s.key))) return void party.build(brief, self, "form");
   $("#ask-list").replaceChildren(...SITES.map((s) => el("li", {}, el("b", { textContent: s.name }), el("span", { textContent: s.host }),
     el("p", { textContent: `Learns: ${Object.entries(s.question(brief)).map(([k, v]) => WORDS[k](v)).join(", ")}.` }))));
   const d = $("#ask"); d.returnValue = ""; d.showModal();
   d.onclose = () => {
     if (d.returnValue !== "yes") return say("No site was contacted.");
-    SITES.forEach((s) => party.allow(s.key)); party.build(brief, self);
+    SITES.forEach((s) => party.allow(s.key)); party.build(brief, self, "form");
   };
 });
 for (const b of document.querySelectorAll("[data-preset]")) b.addEventListener("click", () => {

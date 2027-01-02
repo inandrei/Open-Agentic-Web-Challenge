@@ -34,7 +34,7 @@ export const registerActions = (actions) => {
         preferred: { type: "array", maxItems: 4, items: { type: "string", maxLength: 40 }, description: "Offer ids, such as VENUE-LOFT, that suit the visitor's wishes best, from the partners' answers. They win over cheaper ones when they fit." },
       },
     },
-    execute: (args) => party.build(args),
+    execute: (args) => party.build(args, false, "chat"),
   });
   actions.register({
     name: "mark_unavailable", effect: "write",
